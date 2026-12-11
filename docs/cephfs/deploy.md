@@ -41,11 +41,13 @@ make image-cephcsi
 | `--nodeid`                | _empty_                     | This node's ID                                                                                                                                                                                                                                                                       |
 | `--type`                  | _empty_                     | Driver type: `[rbd/cephfs]`. If the driver type is set to  `rbd` it will act as a `rbd plugin` or if it's set to `cephfs` will act as a `cephfs plugin`                                                                                                                                        |
 | `--instanceid`            | "default"                   | Unique ID distinguishing this instance of Ceph CSI among other instances, when sharing Ceph clusters across CSI instances for provisioning                                                                                                                                           |
+| `--enable-fencing`        | `false`                     | Enable fencing of nodes during non-graceful shutdowns                                                                                                                                                                                                                                |
 | `--config`                | `/etc/ceph-csi-config/config.json` | Path to the Ceph-CSI config file                                                                                                                                                                                                                                                     |
 | `--pluginpath`            | "/var/lib/kubelet/plugins/" | The location of cephcsi plugin on host                                                                                                                                                                                                                                               |
 | `--pidlimit`              | _0_                         | Configure the PID limit in cgroups. The container runtime can restrict the number of processes/tasks which can cause problems while provisioning (or deleting) a large number of volumes. A value of `-1` configures the limit to the maximum, `0` does not configure limits at all. |
-| `--metricsport`           | `8080`                      | TCP port for liveness metrics requests                                                                                                                                                                                                                                               |
+| `--metricsport`           | `8080`                      | TCP port for liveness/profile metrics requests                                                                                                                                                                                                                                       |
 | `--metricspath`           | `/metrics`                  | Path of prometheus endpoint where metrics will be available                                                                                                                                                                                                                          |
+| `--enableprofiling`       | `false`                     | Enable Golang profiling, see [Profiling](../metrics.md#profiling)                                                                                                                                                                                                                    |
 | `--polltime`              | `60s`                       | Time interval in between each poll                                                                                                                                                                                                                                                   |
 | `--timeout`               | `3s`                        | Probe timeout in seconds                                                                                                                                                                                                                                                             |
 | `--clustername`           | _empty_                     | Cluster name to set on subvolume                                                                                                                                                                                                                                                     |
@@ -254,20 +256,13 @@ in order for it to work with ceph CRUSH map.
 
 ## CephFS Volume Encryption
 
-Requires fscrypt support in the Linux kernel and Ceph.
+CephFS volumes support filesystem-level encryption using the fscrypt kernel
+feature. The KMS configuration is shared with RBD encryption; only KMS
+backends that expose a raw passphrase are supported.
 
-Key management is compatible with the
-[fscrypt](https://github.com/google/fscrypt) userspace tool. See the
-design doc [Ceph Filesystem fscrypt
-Support](../design/proposals/cephfs-fscrypt.md) for details.
-
-In general the KMS configuration is the same as for RBD encryption and
-can even be shared.
-
-However, not all KMS are supported in order to be compatible with
-[fscrypt](https://github.com/google/fscrypt). In general KMS that
-either store secrets to use directly (Vault), or allow access to the
-plain password (Kubernetes Secrets) work.
+See [Encrypted Volumes](../encrypted-volumes.md#cephfs-volume-encryption)
+for the full configuration, KMS compatibility matrix, volume layout and
+prerequisites.
 
 ## CephFS PVC Provisioning
 

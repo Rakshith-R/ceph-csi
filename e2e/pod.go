@@ -88,14 +88,22 @@ func waitForDaemonSets(name, ns string, c kubernetes.Interface, t int) error {
 		}
 		dNum := ds.Status.DesiredNumberScheduled
 		ready := ds.Status.NumberReady
+		updated := ds.Status.UpdatedNumberScheduled
 		framework.Logf(
-			"%d / %d pods ready in namespace '%s' in daemonset '%s' (%d seconds elapsed)",
+			"%d / %d pods ready, %d updated in namespace '%s' in daemonset '%s' (%d seconds elapsed)",
 			ready,
 			dNum,
+			updated,
 			ns,
 			ds.ObjectMeta.Name,
 			int(time.Since(start).Seconds()))
 		if ready != dNum {
+			return false, nil
+		}
+		// After a rollout the old pods may still be Ready, so also require
+		// the controller to have observed the generation and every scheduled
+		// pod to run the updated template.
+		if ds.Status.ObservedGeneration < ds.Generation || updated != dNum {
 			return false, nil
 		}
 
@@ -550,11 +558,25 @@ func calculateSHA512sum(f *framework.Framework, app *v1.Pod, filePath string, op
 	if stdErr != "" {
 		return "", fmt.Errorf("error: sha512sum could not be calculated %v", stdErr)
 	}
-	// extract checksum from sha512sum output.
-	checkSum := strings.Split(sha512sumOut, "")[0]
+
+	checkSum, err := parseSHA512sum(sha512sumOut)
+	if err != nil {
+		return "", fmt.Errorf("failed to parse sha512sum of %s: %w", filePath, err)
+	}
 	framework.Logf("Calculated checksum  %s", checkSum)
 
 	return checkSum, nil
+}
+
+// parseSHA512sum extracts the checksum from the output of the sha512sum
+// command, which is formatted as "<checksum>  <file>".
+func parseSHA512sum(sha512sumOut string) (string, error) {
+	fields := strings.Fields(sha512sumOut)
+	if len(fields) == 0 {
+		return "", errors.New("empty sha512sum output")
+	}
+
+	return fields[0], nil
 }
 
 func appendToFileInContainer(

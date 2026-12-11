@@ -60,11 +60,17 @@ type cephfsNodeServer struct {
 var _ csi.NodeServer = &cephfsNodeServer{}
 
 func refreshRStats(targetPath string) error {
-	// Reading ceph.dir.rbytes forces the kernel CephFS client to refresh its
-	// cached recursive statistics.
-	_, err := xattr.Get(targetPath, "ceph.dir.rbytes")
+	// Reading ceph.dir.rbytes and ceph.dir.rfiles forces the kernel CephFS
+	// client to refresh its cached recursive statistics. Both are attempted,
+	// the first error (if any) is returned.
+	_, rbytesErr := xattr.Get(targetPath, "ceph.dir.rbytes")
+	_, rfilesErr := xattr.Get(targetPath, "ceph.dir.rfiles")
 
-	return err
+	if rbytesErr != nil {
+		return rbytesErr
+	}
+
+	return rfilesErr
 }
 
 func getCredentialsForVolume(
@@ -322,6 +328,10 @@ func (ns *cephfsNodeServer) NodeStageVolume(
 			volOptions.ClusterID)
 		if err != nil {
 			return nil, status.Error(codes.Internal, err.Error())
+		}
+		if volOptions.NetNamespaceFilePath != "" {
+			log.WarningLog(ctx, "netNamespaceFilePath is deprecated and will be removed in a future version. "+
+				"Please migrate to using host networking for CSI plugin pods.")
 		}
 	}
 
@@ -1080,7 +1090,15 @@ func (ns *cephfsNodeServer) NodeGetVolumeStats(
 			log.WarningLog(ctx, "failed to refresh CephFS rstats for %q: %v", targetPath, err)
 		}
 
-		return csicommon.FilesystemNodeGetVolumeStats(ctx, ns.Mounter, targetPath, false)
+		resp, err := csicommon.FilesystemNodeGetVolumeStats(ctx, ns.Mounter, targetPath, false)
+		if err != nil {
+			return nil, err
+		}
+		if inodesUsage := readInodesUsage(ctx, targetPath); inodesUsage != nil {
+			resp.Usage = append(resp.Usage, inodesUsage)
+		}
+
+		return resp, nil
 	}
 
 	return nil, status.Errorf(codes.InvalidArgument, "targetpath %q is not a directory or device", targetPath)

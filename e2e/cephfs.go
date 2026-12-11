@@ -251,14 +251,9 @@ var _ = Describe(cephfsType, func() {
 			}
 		}
 
-		err = cephFSDeployment.setClusterName(defaultClusterName)
+		err = cephFSDeployment.applyClusterConfig(defaultClusterName, true, nil)
 		if err != nil {
-			logAndFail("failed to set cluster name: %v", err)
-		}
-
-		err = cephFSDeployment.setEnableFencing(true)
-		if err != nil {
-			logAndFail("failed to enable fencing: %v", err)
+			logAndFail("failed to configure the CephFS deployment: %v", err)
 		}
 
 		err = createSubvolumegroup(f, fileSystemName, subvolumegroup)
@@ -2554,8 +2549,8 @@ var _ = Describe(cephfsType, func() {
 					cloneFileSum)
 			}
 
-			// Now try to write to the PVC as its a RWX PVC
-			err = appendToFileInContainer(f, app, appCloneTestFilePath, "testing", &optApp)
+			// Now try to write to the RWX clone PVC through its own pod.
+			err = appendToFileInContainer(f, appClone, appCloneTestFilePath, "testing", &optAppClone)
 			if err != nil {
 				logAndFail("failed to append data: %v", err)
 			}

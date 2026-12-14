@@ -43,7 +43,7 @@ require (
 	github.com/kubernetes-csi/external-snapshot-metadata v1.1.0
 	go.yaml.in/yaml/v2 v2.4.5
 	golang.org/x/sync v0.25.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (

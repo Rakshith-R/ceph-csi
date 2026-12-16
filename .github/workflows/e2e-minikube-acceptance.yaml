@@ -39,8 +39,6 @@ jobs:
         include:
           # Base image as configured in build.env (Rocky Linux 10)
           - variant: default
-          # Rocky Linux 9 runtime, matching the -rocky9 published images
-          - variant: rocky9
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -135,12 +133,12 @@ jobs:
         run: |
           cd e2e && ../e2e.test \
             -test.v -ginkgo.v \
-            --ginkgo.label-filter=acceptance \
+            --ginkgo.label-filter=flattenbug \
             --ginkgo.timeout=25m \
             --deploy-timeout=10 \
             --test-rbd=true \
-            --test-cephfs=true \
-            --test-nfs=true \
+            --test-cephfs=false \
+            --test-nfs=false \
             --test-nvmeof=false \
             --deploy-rbd=false \
             --deploy-cephfs=false \

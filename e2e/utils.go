@@ -1068,6 +1068,17 @@ func enableFencingInTemplate(template string) string {
 	return strings.ReplaceAll(template, "# - \"--enable-fencing=true\"", "- \"--enable-fencing=true\"")
 }
 
+// rbdTypeArgRe matches the "--type=rbd" cephcsi argument, capturing its indentation.
+var rbdTypeArgRe = regexp.MustCompile(`(?m)^(\s*)- "--type=rbd"$`)
+
+// enableRBDFlattenInTemplate opts out of the default-on DisableRBDFlatten
+// feature gate in the cephcsi rbd containers, so the e2e suite keeps the
+// previous flattening behavior.
+func enableRBDFlattenInTemplate(template string) string {
+	return rbdTypeArgRe.ReplaceAllString(template,
+		"${1}- \"--type=rbd\"\n${1}- \"--feature-gates=DisableRBDFlatten=false\"")
+}
+
 func addCrsuhLocationLabels(template, labels string) string {
 	return strings.ReplaceAll(template, "# - \"--crush-location-labels=topology.io/zone,topology.io/rack\"",
 		"- \"--crush-location-labels="+labels+"\"")
